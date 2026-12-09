@@ -1,0 +1,187 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+services:
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    restart: unless-stopped
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: "True"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  auto-ontology:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: auto-ontology:latest
+    container_name: auto-ontology
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+    environment:
+      # Compose services connect to the native PostgreSQL server on the host.
+      POSTGRES_HOST: host.docker.internal
+      PGHOST: host.docker.internal
+      REASONING_ENDPOINT: http://host.docker.internal:4040/v1
+      NON_REASONING_ENDPOINT: http://host.docker.internal:4040/v1
+      REASONING_MODEL: switchyard/visionhub
+      NON_REASONING_MODEL: switchyard/visionhub
+      INGESTION_SERVICE_URL: http://ingestion-service:3002
+      CONNECTION_STRINGS: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@host.docker.internal:${POSTGRES_PORT}/${POSTGRES_DATABASE}?sslmode=${POSTGRES_SSLMODE}&client_encoding=${POSTGRES_CLIENT_ENCODING}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      # Without this the backend starts before Alembic has run and 500s
+      # (UndefinedTable) on every catalog call. auto-ontology-migrate waits for
+      # `service_healthy`, a stronger gate than this service's
+      # `service_started`, so the backend would otherwise always win the race.
+      auto-ontology-migrate:
+        condition: service_completed_successfully
+      ingestion-service:
+        condition: service_started
+
+  ingestion-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: auto-ontology:latest
+    container_name: auto-ontology-ingestion-service
+    restart: unless-stopped
+    command: ["ingestion_service"]
+    ports:
+      - "3002:3002"
+    # The image healthcheck targets the backend (:3001/api/health/live); the
+    # ingestion service serves its own on :3002. Liveness, not /health — that
+    # one probes Postgres, and a container healthcheck gated on a dependency
+    # marks this unhealthy over a blip a restart cannot fix.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:3002/health/live', timeout=3).status == 200 else 1)\"",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: host.docker.internal
+      PGHOST: host.docker.internal
+      REASONING_ENDPOINT: http://host.docker.internal:4040/v1
+      NON_REASONING_ENDPOINT: http://host.docker.internal:4040/v1
+      REASONING_MODEL: switchyard/visionhub
+      NON_REASONING_MODEL: switchyard/visionhub
+      CONNECTION_STRINGS: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@host.docker.internal:${POSTGRES_PORT}/${POSTGRES_DATABASE}?sslmode=${POSTGRES_SSLMODE}&client_encoding=${POSTGRES_CLIENT_ENCODING}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      auto-ontology-migrate:
+        condition: service_completed_successfully
+
+  # One-shot Job: apply the backend's Alembic migrations, which own the
+  # `public` schema (catalog + semantic tier). Separate from frontend-migrate
+  # because the two own different schemas: Alembic owns `public`, Prisma owns
+  # `frontend`, and Alembic's autogenerate is filtered to its own so it can
+  # never propose dropping a Prisma table. Ordering between the two does not
+  # matter.
+  auto-ontology-migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: auto-ontology:latest
+    container_name: auto-ontology-migrate
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: host.docker.internal
+      PGHOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["migrate"]
+    restart: "no"
+
+  # One-shot Job: sync the Postgres schema from prisma/schema.prisma via
+  # prisma/migrate.sh (mirrors the Helm `frontend-migrate` hook). The wrapper
+  # empties conversation_analytics IFF it predates the required user_id column,
+  # then runs `prisma db push` without --accept-data-loss, so it still refuses
+  # to drop tables outside the Prisma schema.
+  frontend-migrate:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        PYTHON_API_URL: ${PYTHON_API_URL:-http://auto-ontology:3001}
+    image: auto-ontology-frontend:latest
+    container_name: auto-ontology-frontend-migrate
+    working_dir: /app/migrate
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: host.docker.internal
+      PGHOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["sh", "prisma/migrate.sh"]
+    restart: "no"
+
+  auto-ontology-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        PYTHON_API_URL: ${PYTHON_API_URL:-http://auto-ontology:3001}
+    image: auto-ontology-frontend:latest
+    container_name: auto-ontology-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      PYTHON_API_URL: ${PYTHON_API_URL:-http://auto-ontology:3001}
+      POSTGRES_HOST: host.docker.internal
+      PGHOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      # Healthy (not just started): the frontend's seed-admin syncs the admin
+      # user to the backend at boot and fails if :3001 isn't accepting yet.
+      auto-ontology:
+        condition: service_healthy
+      frontend-migrate:
+        condition: service_completed_successfully
+
+  auto-ontology-mcp:
+    build:
+      context: ./mcp
+      dockerfile: Dockerfile
+    image: auto-ontology-mcp:latest
+    container_name: auto-ontology-mcp
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    environment:
+      AUTO_ONTOLOGY_API_URL: http://host.docker.internal:3000
+      AUTO_ONTOLOGY_PUBLIC_API_URL: http://localhost:3000/api/auth
+      AUTO_ONTOLOGY_MCP_PUBLIC_URL: http://localhost:3003
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      auto-ontology-frontend:
+        condition: service_healthy
+
+volumes:
+  pgadmin_data:

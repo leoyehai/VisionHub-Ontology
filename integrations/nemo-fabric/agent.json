@@ -1,0 +1,80 @@
+{
+  "schema_version": "fabric.agent/v1alpha1",
+  "metadata": {
+    "name": "visionhub-semantic-agent",
+    "description": "Governed VisionHub semantic-layer agent with read-only ontology MCP tools"
+  },
+  "harness": {
+    "adapter_id": "nvidia.fabric.langchain.deepagents",
+    "resolution": "preinstalled"
+  },
+  "environment": {
+    "provider": "local",
+    "env_names": [
+      "NVIDIA_API_KEY",
+      "VISIONHUB_MCP_ACCESS_TOKEN",
+      "FABRIC_RELAY_CONFIG_PATH"
+    ]
+  },
+  "runtime": {
+    "timeout_seconds": 180,
+    "max_turns": 32
+  },
+  "models": {
+    "default": {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "api_key_env": "NVIDIA_API_KEY",
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "temperature": 0
+    }
+  },
+  "instructions": {
+    "system": {
+      "content": "You are the VisionHub semantic agent. VisionHub's governed ontology is the source of truth. Use the VisionHub MCP tools for readiness, semantic discovery, answerability, table descriptions, and questions. Do not invent schema or query results. Call check_readiness before attempting a governed question, and report tool errors explicitly."
+    }
+  },
+  "tools": {
+    "enabled": [
+      "check_readiness",
+      "search_terms",
+      "check_answerable",
+      "ask_question",
+      "describe_table"
+    ]
+  },
+  "mcp": {
+    "servers": {
+      "visionhub": {
+        "transport": "streamable-http",
+        "url": "http://localhost:3003/mcp",
+        "custom_headers": {
+          "Authorization": "Bearer ${VISIONHUB_MCP_ACCESS_TOKEN}"
+        }
+      }
+    }
+  },
+  "telemetry": {
+    "providers": {
+      "relay": {}
+    }
+  },
+  "relay": {
+    "output_dir": "artifacts/nemo-relay",
+    "observability": {
+      "version": 4,
+      "enable_full_payloads": false,
+      "atof": {
+        "enabled": true,
+        "sinks": [
+          {
+            "type": "file",
+            "output_directory": "artifacts/nemo-relay",
+            "filename": "events.jsonl",
+            "mode": "append"
+          }
+        ]
+      }
+    }
+  }
+}

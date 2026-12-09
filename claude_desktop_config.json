@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "visionhub": {
+      "command": "C:\\Program Files\\nodejs\\npx.cmd",
+      "args": [
+        "--yes",
+        "mcp-remote",
+        "http://localhost:3003/mcp",
+        "19250",
+        "--debug"
+      ]
+    }
+  }
+}

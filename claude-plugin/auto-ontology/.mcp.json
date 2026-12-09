@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "visionhub": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "http://localhost:3003/mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "agent_name": "visionhub-semantic-agent",
+  "display_name": "VisionHub Semantic Agent",
+  "description": "Governed ontology and text-to-SQL agent exposed by VisionHub",
+  "endpoint": "${VISIONHUB_AGENT_ENDPOINT}",
+  "protocol": "openai-chat-completions",
+  "notes": [
+    "Template only. Replace all variables after deploying VisionHub to a Helix-reachable HTTPS endpoint.",
+    "The current /api/chat/completions route is a custom SSE API and must not be registered as OpenAI-compatible.",
+    "Remote-agent registration requires an OpenAI Responses or Chat Completions facade before this template can be active."
+  ]
+}

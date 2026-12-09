@@ -1,0 +1,12 @@
+{
+  "name": "visionhub",
+  "version": "1.0.0",
+  "description": "Connect Claude to VisionHub through its read-only MCP server.",
+  "author": {
+    "name": "VisionBay.ai"
+  },
+  "license": "Apache-2.0",
+  "homepage": "http://localhost:3000",
+  "skills": "./",
+  "mcpServers": "./.mcp.json"
+}

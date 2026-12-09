@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "visionbay-auto-ontology": {
+      "url": "http://localhost:3003/mcp",
+      "enabled": true
+    }
+  }
+}

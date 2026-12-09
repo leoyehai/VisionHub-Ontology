@@ -1,0 +1,26 @@
+{
+  "relay": {
+    "observability": {
+      "version": 4,
+      "enable_full_payloads": false,
+      "opentelemetry": {
+        "enabled": true,
+        "endpoints": [
+          {
+            "type": "full",
+            "endpoint": "${HELIX_OTLP_ENDPOINT}",
+            "transport": "http_binary",
+            "header_env": {
+              "Authorization": "HELIX_AUTHORIZATION"
+            },
+            "resource_attributes": {
+              "service.name": "visionhub-semantic-agent",
+              "service.namespace": "visionhub",
+              "deployment.environment": "${HELIX_ENVIRONMENT}"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

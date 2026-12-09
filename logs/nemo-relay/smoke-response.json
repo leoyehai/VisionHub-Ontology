@@ -1,0 +1,30 @@
+﻿{
+    "choices":  [
+                    {
+                        "finish_reason":  "stop",
+                        "index":  0,
+                        "logprobs":  null,
+                        "message":  {
+                                        "content":  "VISIONHUB_SWITCHYARD_OK",
+                                        "reasoning_content":  "Here\u0027s a thinking process:\n\n1.  **Analyze User Input:** The user says: \"Reply with VISIONHUB_SWITCHYARD_OK.\"\n2.  **Identify the Request:** The user wants me to output a specific string: `VISIONHUB_SWITCHYARD_OK`.\n3.  **Check Constraints:** There\u0027s no complex reasoning, math, or external info needed. It\u0027s a direct instruction to output a specific value/string.\n4.  **Formulate Response:** Simply output the requested string. I need to make sure it\u0027s exactly `VISIONHUB_SWITCHYARD_OK` and nothing else, or at least include it as requested. The prompt says \"Reply with VISIONHUB_SWITCHYARD_OK.\" So I\u0027ll just output that exact string.\n\nI\u0027ll respond with exactly: VISIONHUB_SWITCHYARD_OK\nNo extra text, no explanation. Just the string.",
+                                        "refusal":  null,
+                                        "role":  "assistant"
+                                    }
+                    }
+                ],
+    "created":  1796171369,
+    "id":  "chatcmpl-89191b18-c134-4d32-97c2-6b9baa63a8fa",
+    "model":  "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "object":  "chat.completion",
+    "usage":  {
+                  "completion_tokens":  210,
+                  "completion_tokens_details":  {
+                                                    "reasoning_tokens":  198
+                                                },
+                  "prompt_tokens":  29,
+                  "prompt_tokens_details":  {
+                                                "cached_tokens":  0
+                                            },
+                  "total_tokens":  239
+              }
+}

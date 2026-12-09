@@ -1,0 +1,40 @@
+{
+  "name": "visionbay-auto-ontology",
+  "version": "1.0.0",
+  "description": "Ask governed questions against VisionBay VisionHub and inspect the semantic layer through read-only MCP tools.",
+  "author": {
+    "name": "VisionBay.ai"
+  },
+  "homepage": "http://localhost:3000",
+  "license": "Apache-2.0",
+  "keywords": [
+    "visionbay",
+    "auto-ontology",
+    "semantic-layer",
+    "text-to-sql",
+    "postgresql",
+    "mcp"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "VisionBay VisionHub",
+    "shortDescription": "Query governed business data",
+    "longDescription": "Query VisionBay VisionHub using the governed semantic layer. Check readiness and answerability, inspect terms and tables, and ask natural-language questions with SQL, rows, and lineage.",
+    "developerName": "VisionBay.ai",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "http://localhost:3000",
+    "defaultPrompt": [
+      "Check whether VisionBay VisionHub is ready to answer questions",
+      "What business terms are available in the ontology?",
+      "Check whether this question is answerable, then return the SQL and source rows"
+    ],
+    "brandColor": "#18181B",
+    "composerIcon": "./assets/visionbay-logo.png",
+    "logo": "./assets/visionbay-logo.png",
+    "screenshots": []
+  }
+}
